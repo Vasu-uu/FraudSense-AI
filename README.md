@@ -1,6 +1,10 @@
-# FraudSense AI
+# FraudSense AI 🛡️
 
-FraudSense AI is a full-stack phishing detection and scam awareness platform. It combines a FastAPI analysis engine with a React dashboard for URL scanning, batch review, analytics, education, and exportable reports.
+Welcome to **FraudSense AI**! 👋
+
+FraudSense AI is an open-source, full-stack phishing detection and scam awareness platform. Our mission is to help users identify malicious links, understand cybersecurity threats, and protect themselves against online scams. It combines a robust FastAPI analysis engine with an intuitive React dashboard for URL scanning, batch review, analytics, education, and exportable reports.
+
+Whether you're a developer looking to contribute, a security enthusiast, or simply someone looking for a safer browsing experience, you'll find this project easy to set up and explore.
 
 ## What Is New
 
@@ -138,3 +142,15 @@ python -m compileall backend
 - The frontend keeps recent scans in `localStorage` for user convenience.
 - Content analysis avoids private/local hosts and limits downloaded HTML to reduce scanning risk.
 - Threat intelligence is simulated with deterministic heuristics; wire real providers such as Google Safe Browsing or VirusTotal before production use.
+
+## Contributing 🤝
+
+We welcome contributions from new developers! To get started:
+1. Fork the repository.
+2. Create a new branch for your feature or bugfix (`git checkout -b feature/amazing-feature`).
+3. Make your changes and test them locally.
+4. Commit your changes (`git commit -m 'Add amazing feature'`).
+5. Push to the branch (`git push origin feature/amazing-feature`).
+6. Open a Pull Request.
+
+If you find any issues or have feature requests, feel free to open an issue!
