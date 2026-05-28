@@ -1,16 +1,40 @@
-# FraudSense AI — Enterprise Cybersecurity Platform
+# FraudSense AI
 
-AI-powered phishing detection and threat analysis platform with real-time URL scanning, ML-based classification, and interactive security education.
+FraudSense AI is a full-stack phishing detection and scam awareness platform. It combines a FastAPI analysis engine with a React dashboard for URL scanning, batch review, analytics, education, and exportable reports.
+
+## What Is New
+
+- Live frontend-to-backend scanning instead of a static demo result.
+- Batch URL scanning for up to 25 URLs per request.
+- In-memory backend scan history with analytics endpoints.
+- Local browser scan history so the dashboard still has context after refreshes.
+- Dynamic risk explanations, recommendations, technical details, and HTML report export.
+- Interactive security awareness quiz in the education area.
+- Safer content fetching with private/local address skipping and response size limits.
+- Heuristic ML fallback when `backend/model.pkl` has not been trained yet.
 
 ## Tech Stack
 
-**Frontend:** React 19, Vite 8, Framer Motion, Recharts, Lucide React
-**Backend:** FastAPI, scikit-learn, BeautifulSoup
-**ML:** RandomForest classifier (99.2% accuracy)
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, Vite, Framer Motion, Recharts, Lucide React |
+| Backend | FastAPI, Pydantic, scikit-learn, pandas, BeautifulSoup |
+| Detection | URL feature extraction, rule engine, ML classifier/fallback, threat-intel heuristics, page content analysis |
 
 ## Quick Start
 
-### Frontend (port 5173)
+### 1. Backend API
+
+```bash
+python -m pip install -r backend\requirements.txt
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+The API runs at `http://localhost:8000`. You can view the interactive API documentation at `http://localhost:8000/docs`.
+
+### 2. Frontend App
+
+Open a second terminal:
 
 ```bash
 cd frontend
@@ -18,50 +42,99 @@ npm install
 npm run dev
 ```
 
-### Backend (port 8000)
+The Vite app runs at `http://localhost:5173` and talks to the backend at `http://localhost:8000` by default.
 
-Open a **separate terminal** from the project root:
+To point the frontend at a different API host, create `frontend/.env`:
 
 ```bash
-# Install dependencies (first time only)
-python -m pip install -r backend\requirements.txt
-
-# Start the API server
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+VITE_API_BASE_URL=http://localhost:8000
 ```
 
-The frontend connects to the backend at `http://localhost:8000`.
+## Main Features
 
-## Features
+- **URL Scanner**: Analyze a single URL with risk score, phishing probability, trust score, indicators, categories, timeline, and recommendations.
+- **Batch Scanner**: Submit newline- or comma-separated URLs and compare verdicts.
+- **Report Export**: Download an HTML scan report with evidence, explanation, recommendation, and timeline.
+- **AI Assistant Panel**: Ask follow-up questions about the current scan result.
+- **Threat Analytics**: View live scan totals, threat rate, risk distribution, top indicators, category breakdowns, and recent scan intelligence.
+- **Scam Education**: Explore phishing examples with highlighted red flags and take an interactive awareness quiz.
+- **Theme + History**: Dark/light mode and recent scans persist in local browser storage.
 
-- **AI URL Scanner** — Real-time phishing detection with animated scan sequence, threat meter, and risk indicators
-- **Threat Analytics** — Dashboard with charts for threat trends, categories, geographic distribution, and daily activity
-- **Scam Education** — Interactive scam examples with highlighted red flags and manipulation tactics
-- **Dark/Light Theme** — Premium animated theme switcher with persistent preferences
-- **Export Reports** — Downloadable PDF security reports (button ready)
+## API Endpoints
 
-## Project Structure
+### `GET /api/health`
 
-```
-├── frontend/          # React SPA
-│   ├── src/
-│   │   ├── pages/     # Landing, Scanner, Analytics, Education
-│   │   ├── components/ # Sidebar, DashboardLayout
-│   │   ├── App.jsx    # Routes
-│   │   └── index.css  # Design system (dark/light, glassmorphism)
-│   └── package.json
-├── backend/           # FastAPI + ML
-│   ├── main.py        # API entry
-│   ├── services/      # Feature extraction, ML, threat intel
-│   ├── models/        # Pydantic schemas
-│   └── model.pkl      # Trained classifier
-└── README.md
-```
+Returns service status and whether the trained model was loaded.
 
-## API
+### `POST /api/scan`
 
-`POST /api/scan` — Submit a URL for analysis
 ```json
 { "url": "https://example.com" }
 ```
-Returns risk score, phishing probability, indicators, explanation.
+
+Returns a full `ScanResponse` including:
+
+- `risk_score`, `risk_level`, `phishing_probability`, `trust_score`
+- `indicators`, `categories`, `component_scores`
+- `timeline`, `technical_details`
+- `ai_explanation`, `recommendation`
+
+### `POST /api/batch-scan`
+
+```json
+{ "urls": ["https://example.com", "paypal-login.xyz"] }
+```
+
+Returns an array of scan responses. The request accepts 1 to 25 URLs.
+
+### `GET /api/history?limit=20`
+
+Returns recent scans from the current backend process.
+
+### `GET /api/analytics`
+
+Returns aggregate scan counts, risk distribution, category breakdown, top indicators, and recent scans.
+
+## Project Structure
+
+```text
+frontend/
+  src/
+    components/          Dashboard layout and sidebar
+    pages/               Landing, Scanner, Analytics, Education
+    services/            API client, local history, report export
+    index.css            App styling and responsive rules
+backend/
+  main.py                FastAPI routes and scan orchestration
+  models/schemas.py      Pydantic request/response models
+  services/              Feature extraction, rules, ML, content analysis, history
+  scripts/train_model.py Synthetic model training helper
+```
+
+## Optional: Train The ML Model
+
+The app works without a trained model by using a heuristic fallback. To generate `backend/model.pkl`:
+
+```bash
+python -m pip install -r backend\requirements.txt
+python backend\scripts\train_model.py
+```
+
+## Development Checks
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+```bash
+python -m compileall backend
+```
+
+## Notes
+
+- Backend scan history is intentionally in-memory; restarting the API clears it.
+- The frontend keeps recent scans in `localStorage` for user convenience.
+- Content analysis avoids private/local hosts and limits downloaded HTML to reduce scanning risk.
+- Threat intelligence is simulated with deterministic heuristics; wire real providers such as Google Safe Browsing or VirusTotal before production use.

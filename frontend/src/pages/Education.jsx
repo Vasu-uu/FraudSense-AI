@@ -65,6 +65,33 @@ const scamTypes = [
   }
 ];
 
+const quizQuestions = [
+  {
+    prompt: 'An email says your payroll account will be suspended unless you sign in through a new link within 30 minutes. What is the strongest red flag?',
+    options: ['Urgency plus account threat', 'The email has a greeting', 'It mentions payroll'],
+    answer: 0,
+    explanation: 'Scammers often combine urgency and fear to rush people into clicking before they verify the source.'
+  },
+  {
+    prompt: 'A login page uses https://paypa1-secure-login.example. What should you check first?',
+    options: ['Whether the registered domain is the real brand', 'Whether the page has a blue button', 'Whether the page loads quickly'],
+    answer: 0,
+    explanation: 'Lookalike domains and brand words inside unrelated domains are common phishing patterns.'
+  },
+  {
+    prompt: 'A recruiter offers a high-paying remote job and asks for a bank account plus a processing fee. What is the safest response?',
+    options: ['Stop and verify through an official company channel', 'Send only the bank account', 'Pay the fee after asking for a receipt'],
+    answer: 0,
+    explanation: 'Legitimate employers do not ask applicants to pay processing fees or share sensitive banking details before verification.'
+  },
+  {
+    prompt: 'A caller says they are from support and asks you to read an OTP code to cancel fraud. What should you do?',
+    options: ['Never share the OTP and contact support directly', 'Share the code if they know your name', 'Ask them to call back later'],
+    answer: 0,
+    explanation: 'OTP codes are authentication secrets. Real support teams should not ask you to disclose them.'
+  }
+];
+
 const PhraseHighlighter = ({ text, redFlags }) => {
   const parts = [];
   let key = 0;
@@ -76,7 +103,7 @@ const PhraseHighlighter = ({ text, redFlags }) => {
   allFlags.sort((a, b) => a.index - b.index);
 
   let lastIdx = 0;
-  allFlags.forEach((flag, i) => {
+  allFlags.forEach((flag) => {
     const actualIdx = text.toLowerCase().indexOf(flag.text.toLowerCase(), lastIdx);
     if (actualIdx >= 0) {
       if (actualIdx > lastIdx) {
@@ -180,6 +207,91 @@ const ScamCard = ({ scam, index, active, onToggle }) => {
   );
 };
 
+const Quiz = () => {
+  const [current, setCurrent] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const question = quizQuestions[current];
+  const complete = answers.length === quizQuestions.length;
+  const score = answers.filter(answer => answer.correct).length;
+
+  const chooseAnswer = (index) => {
+    if (selected !== null) return;
+    const correct = index === question.answer;
+    setSelected(index);
+    setAnswers(items => [...items, { question: current, selected: index, correct }]);
+  };
+
+  const nextQuestion = () => {
+    setSelected(null);
+    setCurrent(index => Math.min(index + 1, quizQuestions.length - 1));
+  };
+
+  const restart = () => {
+    setCurrent(0);
+    setSelected(null);
+    setAnswers([]);
+  };
+
+  if (complete) {
+    return (
+      <motion.div key="quiz-complete" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass-panel" style={{ padding: '2rem', textAlign: 'center' }}>
+        <Sparkles size={42} style={{ color: 'var(--accent-indigo)', marginBottom: '1rem' }} />
+        <h3 style={{ fontSize: '1.35rem', marginBottom: '0.5rem' }}>Quiz Complete</h3>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>You scored {score} out of {quizQuestions.length}.</p>
+        <button className="btn-primary" onClick={restart}>
+          Try Again <ArrowRight size={16} />
+        </button>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div key="quiz-active" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass-panel" style={{ padding: '2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem', color: 'var(--text-tertiary)', fontSize: '0.82rem' }}>
+        <span>Question {current + 1} of {quizQuestions.length}</span>
+        <span>{score} correct</span>
+      </div>
+      <h3 style={{ fontSize: '1.2rem', marginBottom: '1.25rem', lineHeight: 1.4 }}>{question.prompt}</h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        {question.options.map((option, index) => {
+          const isSelected = selected === index;
+          const isCorrect = question.answer === index;
+          const reveal = selected !== null;
+          const color = reveal && isCorrect ? '#10b981' : reveal && isSelected ? '#ef4444' : 'var(--border-light)';
+          return (
+            <button
+              key={option}
+              className="glass-card"
+              onClick={() => chooseAnswer(index)}
+              style={{
+                padding: '1rem',
+                textAlign: 'left',
+                cursor: selected === null ? 'pointer' : 'default',
+                borderColor: color,
+                color: 'var(--text-primary)'
+              }}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      {selected !== null && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ marginTop: '1.25rem' }}>
+          <p style={{ color: selected === question.answer ? '#10b981' : '#f59e0b', fontWeight: 600, marginBottom: '0.4rem' }}>
+            {selected === question.answer ? 'Correct' : 'Review this one'}
+          </p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1rem' }}>{question.explanation}</p>
+          <button className="btn-primary" onClick={nextQuestion}>
+            Next <ArrowRight size={16} />
+          </button>
+        </motion.div>
+      )}
+    </motion.div>
+  );
+};
+
 const Education = () => {
   const [activeScam, setActiveScam] = useState(null);
   const [activeTab, setActiveTab] = useState('scams');
@@ -240,16 +352,7 @@ const Education = () => {
           </motion.div>
         ) : (
           <motion.div key="quiz" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
-              <Sparkles size={48} style={{ color: 'var(--accent-indigo)', marginBottom: '1rem', opacity: 0.5 }} />
-              <h3 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>Security Awareness Quiz</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '1.5rem', maxWidth: 400, margin: '0 auto 1.5rem' }}>
-                Test your ability to spot phishing attempts with our interactive quiz. Coming soon!
-              </p>
-              <button className="btn-secondary" disabled>
-                Start Quiz <ArrowRight size={16} />
-              </button>
-            </div>
+            <Quiz />
           </motion.div>
         )}
       </AnimatePresence>

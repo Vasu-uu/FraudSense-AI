@@ -1,17 +1,30 @@
 import { NavLink, Link } from 'react-router-dom';
 import { Shield, Search, Activity, BookOpen, ChevronLeft, Moon, Sun, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { getLocalHistory } from '../services/fraudSenseApi';
 
 const Sidebar = () => {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
   const [collapsed, setCollapsed] = useState(false);
+  const [recentScans, setRecentScans] = useState(() => getLocalHistory().slice(0, 3));
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
     localStorage.setItem('theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    const refreshScans = () => setRecentScans(getLocalHistory().slice(0, 3));
+    window.addEventListener('storage', refreshScans);
+    window.addEventListener('fraudsense-history-updated', refreshScans);
+    return () => {
+      window.removeEventListener('storage', refreshScans);
+      window.removeEventListener('fraudsense-history-updated', refreshScans);
+    };
+  }, []);
+
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark');
+  const riskColor = (level) => level === 'Dangerous' ? 'var(--dangerous)' : level === 'Suspicious' ? 'var(--suspicious)' : 'var(--safe)';
 
   const linkStyle = ({ isActive }) => ({
     display: 'flex',
@@ -31,7 +44,7 @@ const Sidebar = () => {
   });
 
   return (
-    <aside style={{
+    <aside className="app-sidebar" style={{
       width: collapsed ? '72px' : '270px',
       background: 'var(--bg-panel)',
       backdropFilter: 'var(--glass-blur)',
@@ -112,17 +125,21 @@ const Sidebar = () => {
             <div style={{ padding: '0.5rem 0.75rem', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-tertiary)', fontWeight: 600 }}>
               Recent Scans
             </div>
-            {['google.com', 'paypal-login.xyz', 'bank-safe.com'].map((site, i) => (
-              <div key={i} style={{
+            {recentScans.length ? recentScans.map(scan => (
+              <div key={scan.scanId} style={{
                 display: 'flex', alignItems: 'center', gap: '0.6rem',
                 padding: '0.6rem 0.75rem', borderRadius: '8px',
-                cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.85rem',
+                color: 'var(--text-secondary)', fontSize: '0.85rem',
                 transition: 'all 0.2s ease', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
               }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: i === 2 ? 'var(--safe)' : i === 1 ? 'var(--dangerous)' : 'var(--safe)', flexShrink: 0 }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{site}</span>
+                <div style={{ width: 6, height: 6, borderRadius: '50%', background: riskColor(scan.riskLevel), flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{scan.domain}</span>
               </div>
-            ))}
+            )) : (
+              <div style={{ padding: '0.6rem 0.75rem', color: 'var(--text-tertiary)', fontSize: '0.82rem', lineHeight: 1.5 }}>
+                Run a scan to pin recent domains here.
+              </div>
+            )}
           </>
         )}
       </nav>
